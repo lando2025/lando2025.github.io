@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Partner setup</title></head><body>
+<h1>Tesla partner registration</h1>
+<label>Client ID <input id="cid" type="text" size="60"></label><br>
+<label>Client Secret <input id="sec" type="password" size="60"></label><br>
+<button id="run">Run</button>
+<pre id="out"></pre>
+<script>
+const out = document.getElementById('out');
+function log(s){ out.textContent += s + "\n"; }
+document.getElementById('run').onclick = async () => {
+  const cid = document.getElementById('cid').value.trim();
+  const sec = document.getElementById('sec').value.trim();
+  try {
+    const body = new URLSearchParams({grant_type:'client_credentials', client_id:cid, client_secret:sec, scope:'openid vehicle_device_data vehicle_cmds vehicle_charging_cmds', audience:'https://fleet-api.prd.na.vn.cloud.tesla.com'});
+    const r1 = await fetch('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+    const t1 = await r1.text();
+    log('token status: ' + r1.status);
+    let tok = null;
+    try { tok = JSON.parse(t1).access_token; } catch(e) {}
+    if (!tok) { log('token response (no token): ' + t1.slice(0,500)); return; }
+    log('partner token obtained (value withheld)');
+    const r2 = await fetch('https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts', {method:'POST', headers:{'Authorization':'Bearer '+tok, 'Content-Type':'application/json'}, body: JSON.stringify({domain:'lando2025.github.io'})});
+    log('register status: ' + r2.status);
+    log('register body: ' + (await r2.text()).slice(0,800));
+    const r3 = await fetch('https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts/public_key?domain=lando2025.github.io', {headers:{'Authorization':'Bearer '+tok}});
+    log('public_key status: ' + r3.status);
+    log('public_key body: ' + (await r3.text()).slice(0,800));
+  } catch(e) { log('ERROR: ' + e.message); }
+};
+</script></body></html>
