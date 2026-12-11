@@ -1,0 +1,19 @@
+name: partner-register
+on: workflow_dispatch
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Partner registration
+        env:
+          CID: ${{ secrets.TESLA_CLIENT_ID }}
+          SEC: ${{ secrets.TESLA_CLIENT_SECRET }}
+        run: |
+          TOKEN=$(curl -s -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token -d "grant_type=client_credentials" -d "client_id=$CID" -d "client_secret=$SEC" -d "scope=openid vehicle_device_data vehicle_cmds vehicle_charging_cmds" -d "audience=https://fleet-api.prd.na.vn.cloud.tesla.com" | jq -r .access_token)
+          echo "::add-mask::$TOKEN"
+          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then echo "token step FAILED"; exit 1; fi
+          echo "partner token obtained"
+          echo "--- register ---"
+          curl -s -w "\nregister HTTP %{http_code}\n" -X POST https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"domain":"lando2025.github.io"}'
+          echo "--- public_key ---"
+          curl -s -w "\npublic_key HTTP %{http_code}\n" "https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts/public_key?domain=lando2025.github.io" -H "Authorization: Bearer $TOKEN"
